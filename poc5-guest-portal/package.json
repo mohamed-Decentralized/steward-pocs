@@ -1,0 +1,26 @@
+{
+  "name": "poc5-guest-portal",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "POC 5: Client-Share Onboarding Portal — fragments-mode Steward guest portal for external client sponsors",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p ${PORT:-8796}",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p ${PORT:-8796}",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@pente-ai-inc/module-sdk": "file:../../typescript",
+    "next": "16.3.8",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "19.2.2",
+    "typescript": "5.7.3"
+  }
+}

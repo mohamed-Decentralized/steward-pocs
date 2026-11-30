@@ -1,0 +1,152 @@
+{
+  "slug": "client-portal-poc",
+  "name": "Client Onboarding Portal",
+  "owner_org": "Mohamed Ibrahim",
+  "version": "0.1.0",
+  "events": [
+    "client_share.changed",
+    "project.changed",
+    "module.read_only",
+    "module.disabled",
+    "business.purged",
+    "records.erased"
+  ],
+  "operations": [
+    "listBusinesses",
+    "listProjects",
+    "getProject",
+    "listClientShares",
+    "getFirstNames",
+    "listEvents",
+    "createAudit",
+    "createDeletionReceipt"
+  ],
+  "proposal_kinds": [],
+  "roles": [
+    {
+      "key": "lead_approver",
+      "name": "Lead Approver",
+      "description": "Sees the Smart Task Manager Lead Approver section"
+    }
+  ],
+  "pages": true,
+  "page_mode": "fragments",
+  "reads_summary": "Client-shared project titles, owner first names, and equipment readiness milestones.",
+  "monthly_ai_cap_usd": 0,
+  "manifest": {
+    "pages": [
+      {
+        "label": "Client Portal",
+        "path": "client"
+      },
+      {
+        "label": "Status",
+        "path": "status"
+      },
+      {
+        "label": "Documents",
+        "path": "documents"
+      }
+    ],
+    "pulls": [
+      {
+        "operation": "listBusinesses",
+        "purpose": "to know which businesses enabled the portal"
+      },
+      {
+        "operation": "listProjects",
+        "purpose": "to show shared projects"
+      },
+      {
+        "operation": "getProject",
+        "purpose": "to show project title"
+      },
+      {
+        "operation": "listClientShares",
+        "purpose": "to scope client shares"
+      },
+      {
+        "operation": "getFirstNames",
+        "purpose": "to resolve owner first names"
+      },
+      {
+        "operation": "listEvents",
+        "purpose": "to catch up on missed events"
+      },
+      {
+        "operation": "createAudit",
+        "purpose": "to record audit lines"
+      },
+      {
+        "operation": "createDeletionReceipt",
+        "purpose": "to confirm cleanup"
+      }
+    ],
+    "stores": [],
+    "events": [
+      {
+        "kind": "client_share.changed",
+        "purpose": "to refresh client shares"
+      },
+      {
+        "kind": "project.changed",
+        "purpose": "to refresh project titles"
+      },
+      {
+        "kind": "module.read_only",
+        "purpose": "to lock read-only Legal Hold"
+      },
+      {
+        "kind": "module.disabled",
+        "purpose": "to clean up when disabled"
+      },
+      {
+        "kind": "business.purged",
+        "purpose": "to delete pointers on purge"
+      },
+      {
+        "kind": "records.erased",
+        "purpose": "to wipe pointers on erasure"
+      }
+    ],
+    "returns": [
+      {
+        "kind": "audit",
+        "purpose": "audit log lines"
+      }
+    ],
+    "ai": {
+      "uses": false,
+      "purposes": [],
+      "sends_content": false
+    },
+    "never_touches": [
+      "health",
+      "personal_spaces"
+    ],
+    "deletion_hours": 24,
+    "storage": {
+      "per_business": "schema",
+      "encrypted_per_business": false,
+      "keeps_copies_of": []
+    },
+    "guests": "Client sponsors see only shared project status and documents."
+  },
+  "guest_pages": [
+    "/client",
+    "/status",
+    "/documents"
+  ],
+  "subscribes": [
+    {
+      "event": "equipment-provisioning-poc.request.changed",
+      "purpose": "Shows live equipment readiness status."
+    }
+  ],
+  "requires": [
+    "equipment-provisioning-poc"
+  ],
+  "after_switch_off": {
+    "read_only_days": 30
+  }
+}

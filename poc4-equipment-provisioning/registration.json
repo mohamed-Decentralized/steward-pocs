@@ -1,0 +1,278 @@
+{
+  "slug": "equipment-provisioning-poc",
+  "name": "Equipment Provisioning",
+  "owner_org": "Mohamed Ibrahim",
+  "version": "0.3.0",
+  "page_mode": "linked",
+  "site_url": "http://localhost:8795",
+  "redirect_uris": ["http://localhost:8795/auth/callback"],
+  "reads_summary": "Its own equipment requests and the Steward tasks that people approve for those requests.",
+  "monthly_ai_cap_usd": 0,
+  "events": [
+    "instruction.given",
+    "task.changed",
+    "proposal.decided",
+    "proposal_plan.decided",
+    "module_roles.changed",
+    "board.mention",
+    "notice.done",
+    "business.created",
+    "business.purged",
+    "module.enabled",
+    "module.disabled",
+    "module.read_only",
+    "role.changed",
+    "records.erased",
+    "project.changed",
+    "partner.ended"
+  ],
+  "operations": [
+    "listBusinesses",
+    "getSettings",
+    "listEvents",
+    "listPeople",
+    "getContact",
+    "listProjects",
+    "getProject",
+    "createProposal",
+    "createProposalPlan",
+    "getProposal",
+    "getProposalPlan",
+    "listModuleTasks",
+    "getTask",
+    "getThread",
+    "updateTaskStatus",
+    "listModuleRoles",
+    "listRoles",
+    "getFreeBusy",
+    "publishEvent",
+    "setSourceState",
+    "listUsage",
+    "listUsageSources",
+    "createBoardPost",
+    "getBoardPost",
+    "fileRecord",
+    "createAudit",
+    "notifyMember",
+    "withdrawNotice",
+    "createDeletionReceipt",
+    "getAssignment",
+    "claimAssignmentToken",
+    "finishAssignment",
+    "answerRequest"
+  ],
+  "after_switch_off": {
+    "read_only_days": 30
+  },
+  "proposal_kinds": ["task.create"],
+  "roles": [
+    {
+      "key": "equipment_approver",
+      "name": "Equipment Approver",
+      "description": "Can propose a human-approved IT delivery plan and manage request-level blockers."
+    },
+    {
+      "key": "equipment_technician",
+      "name": "Equipment Technician",
+      "description": "Can carry out and update only IT tasks assigned to them."
+    },
+    {
+      "key": "asset_auditor",
+      "name": "Asset Auditor",
+      "description": "Audits equipment custody PDFs, SLA breaches, and asset return compliance."
+    }
+  ],
+  "jobs": [
+    {
+      "key": "audit_custody",
+      "name": "Audit equipment custody",
+      "kinds": ["contact"],
+      "mode": "assignment"
+    },
+    {
+      "key": "incident_replace",
+      "name": "Replace broken or lost hardware",
+      "kinds": ["contact", "email"],
+      "mode": "assignment"
+    }
+  ],
+  "board": {
+    "template": "collaborator",
+    "why": "Posts equipment request status and onboarding handoffs for people to review."
+  },
+  "offers": [
+    {
+      "operation": "equipment-provisioning-poc.open_request",
+      "kind": "write",
+      "purpose": "Opens a standard equipment request for an onboarding case.",
+      "input": {
+        "onboarding": { "type": "id" },
+        "contact": { "type": "id" },
+        "package": { "type": "enum", "values": ["standard", "remote", "basic"] },
+        "needed_on": { "type": "date" }
+      },
+      "output": {
+        "request": { "type": "id" },
+        "key": { "type": "key" },
+        "state": { "type": "enum", "values": ["requested", "revision_requested", "approval_pending", "task_proposed", "blocked", "ready", "cancelled"] }
+      },
+      "callers": ["onboarding-coordinator-poc"]
+    },
+    {
+      "operation": "equipment-provisioning-poc.amend_request",
+      "kind": "write",
+      "purpose": "Reopens or updates an equipment request when HR or a Hiring Manager requests a revision.",
+      "input": {
+        "request": { "type": "id" },
+        "package": { "type": "enum", "values": ["standard", "remote", "basic"] },
+        "reason": { "type": "enum", "values": ["wrong_kit", "delayed", "manager_requested", "other"] },
+        "needed_on": { "type": "date" }
+      },
+      "output": {
+        "request": { "type": "id" },
+        "key": { "type": "key" },
+        "state": { "type": "enum", "values": ["requested", "revision_requested", "approval_pending", "task_proposed", "blocked", "ready", "cancelled"] }
+      },
+      "callers": ["onboarding-coordinator-poc"]
+    },
+    {
+      "operation": "equipment-provisioning-poc.cancel_request",
+      "kind": "write",
+      "purpose": "Cancels an equipment request and withdraws alerts when the onboarding hire cancels or is erased.",
+      "input": {
+        "request": { "type": "id" },
+        "reason": { "type": "enum", "values": ["contact_removed", "email_deleted", "offer_withdrawn", "other"] }
+      },
+      "output": {
+        "request": { "type": "id" },
+        "key": { "type": "key" },
+        "state": { "type": "enum", "values": ["requested", "revision_requested", "approval_pending", "task_proposed", "blocked", "ready", "cancelled"] }
+      },
+      "callers": ["onboarding-coordinator-poc"]
+    },
+    {
+      "operation": "equipment-provisioning-poc.reclaim_equipment",
+      "kind": "write",
+      "purpose": "Initiates an IT hardware return and exit custody closure when an employee offboards.",
+      "input": {
+        "onboarding": { "type": "id" },
+        "contact": { "type": "id" },
+        "reason": { "type": "enum", "values": ["offboard_exit", "role_transfer", "other"] }
+      },
+      "output": {
+        "request": { "type": "id" },
+        "key": { "type": "key" },
+        "state": { "type": "enum", "values": ["requested", "revision_requested", "approval_pending", "task_proposed", "blocked", "ready", "cancelled"] }
+      },
+      "callers": ["onboarding-coordinator-poc"]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "equipment-provisioning-poc.request.changed",
+      "purpose": "Tells Onboarding Coordinator when an equipment request changes.",
+      "fields": {
+        "request": { "type": "id" },
+        "onboarding": { "type": "id" },
+        "state": { "type": "enum", "values": ["requested", "revision_requested", "approval_pending", "task_proposed", "blocked", "ready", "cancelled"] },
+        "task": { "type": "id", "optional": true },
+        "at": { "type": "datetime" }
+      }
+    }
+  ],
+  "manifest": {
+    "pulls": [
+      { "operation": "listBusinesses", "purpose": "to discover active tenant businesses during background reconciliation" },
+      { "operation": "getSettings", "purpose": "to load per-business provisioning defaults" },
+      { "operation": "listEvents", "purpose": "to replay missed webhook events after server downtime" },
+      { "operation": "listPeople", "purpose": "to let an approver choose active Equipment Technicians for each delivery step" },
+      { "operation": "getContact", "purpose": "to find the company of the contact attached to an equipment request" },
+      { "operation": "listProjects", "purpose": "to associate equipment batches with company hiring projects" },
+      { "operation": "getProject", "purpose": "to display project titles for linked equipment requests" },
+      { "operation": "createProposal", "purpose": "to propose an IT preparation task for human approval" },
+      { "operation": "createProposalPlan", "purpose": "to propose the equipment, access and handover tasks together for one human decision" },
+      { "operation": "getProposal", "purpose": "to show the decision state of the IT task proposal" },
+      { "operation": "getProposalPlan", "purpose": "to follow a human decision on the grouped IT delivery plan" },
+      { "operation": "listModuleTasks", "purpose": "to follow accepted tasks linked to this module" },
+      { "operation": "getTask", "purpose": "to display live Steward task notes and due dates on the equipment record page" },
+      { "operation": "getThread", "purpose": "to show technician discussion notes linked to an equipment task" },
+      { "operation": "updateTaskStatus", "purpose": "to let the assigned Equipment Technician advance only their own linked IT task" },
+      { "operation": "listModuleRoles", "purpose": "to check live approver and technician roles and select eligible technicians" },
+      { "operation": "listRoles", "purpose": "to inform technicians which directory roles can approve proposed plans" },
+      { "operation": "getFreeBusy", "purpose": "to check calendar availability when planning first-day equipment handovers" },
+      { "operation": "publishEvent", "purpose": "to send the request status to the subscribed onboarding module" },
+      { "operation": "setSourceState", "purpose": "to report external courier and MDM feed health to Steward" },
+      { "operation": "listUsage", "purpose": "to view anonymized IT provisioning adoption metrics across 7-day windows" },
+      { "operation": "listUsageSources", "purpose": "to inspect configured Steward telemetry sources" },
+      { "operation": "createBoardPost", "purpose": "to show people informational equipment status and Board acknowledgements" },
+      { "operation": "getBoardPost", "purpose": "to read a Board post only after the module is mentioned" },
+      { "operation": "createAudit", "purpose": "to record approved workflow actions without content" },
+      { "operation": "notifyMember", "purpose": "to tell business owners when equipment work is blocked or ready" }
+      ,{ "operation": "withdrawNotice", "purpose": "to remove the open blocker notice once IT clears the blocker" }
+      ,{ "operation": "getAssignment", "purpose": "to read custody audit and hardware replacement assignments" }
+      ,{ "operation": "claimAssignmentToken", "purpose": "to read only the contact attached to an audit or replacement assignment" }
+      ,{ "operation": "finishAssignment", "purpose": "to report completion of an audit or replacement assignment" }
+      ,{ "operation": "answerRequest", "purpose": "to answer authorized custody audit inquiries" }
+    ],
+    "events": [
+      { "kind": "instruction.given", "purpose": "to receive custody audit and hardware replacement assignments" },
+      { "kind": "task.changed", "purpose": "to mark an equipment request ready when its IT task is completed" },
+      { "kind": "proposal.decided", "purpose": "to link an accepted IT task proposal to its equipment request" },
+      { "kind": "proposal_plan.decided", "purpose": "to link the accepted steps of an IT delivery plan to its equipment request" },
+      { "kind": "module_roles.changed", "purpose": "to update the equipment approver and technician role view" },
+      { "kind": "board.mention", "purpose": "to record a human Board mention without treating it as a work instruction" },
+      { "kind": "notice.done", "purpose": "to record when an owner has acknowledged an equipment notice" },
+      { "kind": "business.created", "purpose": "to initialize clean equipment request storage for a new business" },
+      { "kind": "module.read_only", "purpose": "to switch the IT provisioning UI into read-only mode during post-switch-off retention" },
+      { "kind": "role.changed", "purpose": "to refresh role visibility when directory permissions change" },
+      { "kind": "project.changed", "purpose": "to keep linked project metadata current" },
+      { "kind": "partner.ended", "purpose": "to end external IT partner sessions immediately when partner access ends" }
+    ],
+    "outside_sources": [
+      {
+        "name": "courier_mdm_feed",
+        "operator": "Acme Courier & MDM Sync",
+        "reads": "Shipment tracking status and device enrollment readiness flags",
+        "keeps": "Connection health status and last sync timestamp only",
+        "retention_days": 30,
+        "credential": "none",
+        "connect_path": "requests"
+      }
+    ],
+    "partners": "Assigned partner technicians see only their provisioning tasks without access to internal contacts or company mail.",
+    "records": [
+      {
+        "kind": "equipment_handover",
+        "what": "Sealed IT equipment custody certificates confirming hardware delivery for an onboarding request",
+        "keep_years": 3,
+        "no_health_information": true
+      }
+    ],
+    "stores": [
+      {
+        "what": "Equipment request IDs, onboarding IDs, task pointers, selected IT assignee, status milestones and idempotency keys",
+        "from_kinds": [],
+        "retention_days": 30,
+        "on_grant_end": "keep_derived"
+      }
+    ],
+    "returns": [
+      { "kind": "task.create", "purpose": "proposes human-approved IT delivery tasks, individually or as one plan" },
+      { "kind": "report", "purpose": "reports completion of custody audit and replacement assignments" },
+      { "kind": "audit", "purpose": "records equipment workflow actions in Steward's audit log" }
+    ],
+    "jobs": [
+      { "key": "audit_custody", "purpose": "audits sealed equipment custody records and open IT tasks" },
+      { "key": "incident_replace", "purpose": "proposes urgent replacement hardware for broken or lost laptops" }
+    ],
+    "notices": "Tells business owners when an equipment delivery request is blocked or ready.",
+    "ai": { "uses": false, "purposes": [], "sends_content": false },
+    "never_touches": ["personal_spaces", "hr_restricted", "health"],
+    "deletion_hours": 24,
+    "storage": {
+      "per_business": "row_key",
+      "encrypted_per_business": false,
+      "keeps_copies_of": []
+    }
+  }
+}
