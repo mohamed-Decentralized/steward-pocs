@@ -1,0 +1,286 @@
+{
+  "slug": "onboarding-coordinator-poc",
+  "name": "Onboarding Coordinator",
+  "owner_org": "Mohamed Ibrahim",
+  "version": "0.3.0",
+  "page_mode": "linked",
+  "site_url": "http://localhost:8794",
+  "redirect_uris": ["http://localhost:8794/auth/callback"],
+  "reads_summary": "A new hire contact, email, or In-Tray note that HR explicitly hands it, plus equipment status from Equipment Provisioning.",
+  "monthly_ai_cap_usd": 5,
+  "events": [
+    "instruction.given",
+    "email.captured",
+    "mailbox.disconnected",
+    "module_roles.changed",
+    "assignment.ended",
+    "contact.changed",
+    "email.deleted",
+    "board.mention",
+    "reporting_line.changed",
+    "business.created",
+    "business.purged",
+    "module.enabled",
+    "module.disabled",
+    "module.read_only",
+    "role.changed",
+    "records.erased",
+    "guest.accepted",
+    "guest.ended",
+    "project.changed",
+    "client_share.changed",
+    "outside.answered",
+    "ask.answered",
+    "ask.withdrawn"
+  ],
+  "operations": [
+    "listBusinesses",
+    "getSettings",
+    "listEvents",
+    "getAssignment",
+    "claimAssignmentToken",
+    "getContact",
+    "getEmail",
+    "finishAssignment",
+    "reportAssignment",
+    "answerRequest",
+    "createMessage",
+    "getMessage",
+    "listModuleRoles",
+    "callModule",
+    "completeAi",
+    "sendOutside",
+    "createBoardPost",
+    "getBoardPost",
+    "listPeople",
+    "listUnits",
+    "listReportingLines",
+    "getFreeBusy",
+    "requestGuestKey",
+    "listGuestKeys",
+    "revokeGuestKey",
+    "setScopeHelpers",
+    "listScopeHelpers",
+    "notifyGuest",
+    "listProjects",
+    "getProject",
+    "listClientShares",
+    "askPerson",
+    "getAsk",
+    "withdrawAsk",
+    "listUsage",
+    "listUsageSources",
+    "createAudit",
+    "createDeletionReceipt"
+  ],
+  "asks": [
+    {
+      "kind": "onboarding_verify",
+      "title": "Confirm Day-1 readiness for {key}",
+      "choices": [
+        { "key": "ready", "label": "Ready for Day 1" },
+        { "key": "not_ready", "label": "Not ready yet" }
+      ],
+      "note_when": ["not_ready"]
+    }
+  ],
+  "requires": [
+    "equipment-provisioning-poc"
+  ],
+  "after_switch_off": {
+    "read_only_days": 30
+  },
+  "proposal_kinds": [],
+  "roles": [
+    {
+      "key": "onboarding_coordinator",
+      "name": "Onboarding Coordinator",
+      "description": "Can view onboarding cases, run intake, and coordinate IT handoffs."
+    },
+    {
+      "key": "hr_manager",
+      "name": "HR Manager",
+      "description": "Approves skip-level VP gates, Out-Tray welcome drafts, transfers, and employee exits."
+    },
+    {
+      "key": "security_officer",
+      "name": "Security Officer",
+      "description": "Manages badge/VPN clearance, Legal Hold mode, and GDPR erasure compliance."
+    },
+    {
+      "key": "records_keeper",
+      "name": "Records Keeper",
+      "description": "Audits sealed compliance records, deletion receipts, and AI usage CSV exports."
+    }
+  ],
+  "jobs": [
+    {
+      "key": "onboard_hire",
+      "name": "Start new-hire onboarding",
+      "kinds": ["contact", "email", "capture"],
+      "pulls": ["email.sender_contact"],
+      "mode": "assignment"
+    },
+    {
+      "key": "role_transfer",
+      "name": "Transfer department or role",
+      "kinds": ["contact", "email"],
+      "pulls": ["email.sender_contact"],
+      "mode": "assignment"
+    },
+    {
+      "key": "offboard_exit",
+      "name": "Offboard exiting employee",
+      "kinds": ["contact"],
+      "mode": "assignment"
+    },
+    {
+      "key": "onboarding_status",
+      "name": "Ask for onboarding status",
+      "kinds": ["contact"],
+      "mode": "request"
+    }
+  ],
+  "board": {
+    "template": "collaborator",
+    "why": "Posts onboarding status and equipment handoffs for people to review."
+  },
+  "calls": [
+    {
+      "operation": "equipment-provisioning-poc.open_request",
+      "purpose": "Opens the standard equipment request for a new-hire onboarding case."
+    },
+    {
+      "operation": "equipment-provisioning-poc.amend_request",
+      "purpose": "Sends manager revision feedback to reopen or update an IT equipment request."
+    },
+    {
+      "operation": "equipment-provisioning-poc.cancel_request",
+      "purpose": "Cancels an open IT equipment request when an onboarding hire withdraws or is erased."
+    },
+    {
+      "operation": "equipment-provisioning-poc.reclaim_equipment",
+      "purpose": "Starts an IT asset return and custody closure workflow when an employee offboards."
+    }
+  ],
+  "subscribes": [
+    {
+      "event": "equipment-provisioning-poc.request.changed",
+      "purpose": "Tracks the equipment status of an onboarding case."
+    }
+  ],
+  "manifest": {
+    "pulls": [
+      { "operation": "listBusinesses", "purpose": "to discover active tenant businesses during background reconciliation" },
+      { "operation": "getSettings", "purpose": "to read business-specific onboarding defaults and SLA days" },
+      { "operation": "listEvents", "purpose": "to replay missed onboarding webhook events after downtime" },
+      { "operation": "getAssignment", "purpose": "to identify the HR work handed to the module" },
+      { "operation": "claimAssignmentToken", "purpose": "to read only the contact HR handed to the module" },
+      { "operation": "getContact", "purpose": "to show the new-hire contact to an authorized viewer" },
+      { "operation": "getEmail", "purpose": "to read the subject of an onboarding email that HR explicitly handed over" },
+      { "operation": "finishAssignment", "purpose": "to report that the onboarding equipment step is complete" },
+      { "operation": "reportAssignment", "purpose": "to place onboarding milestones on the assignment owner's Calendar" },
+      { "operation": "answerRequest", "purpose": "to answer an authorized ask for the current onboarding status" },
+      { "operation": "createMessage", "purpose": "to prepare a welcome email draft for human approval" },
+      { "operation": "getMessage", "purpose": "to show whether HR approved or sent the staged welcome email draft" },
+      { "operation": "listModuleRoles", "purpose": "to check whether the page viewer may see onboarding cases" },
+      { "operation": "callModule", "purpose": "to open, amend, or cancel an IT equipment request through Steward" },
+      { "operation": "completeAi", "purpose": "to extract structured onboarding kit recommendations from emails or In-Tray captures" },
+      { "operation": "sendOutside", "purpose": "to dispatch sanitized onboarding logistics notifications through Steward's external relay" },
+      { "operation": "createBoardPost", "purpose": "to show people informational onboarding status and Board acknowledgements" },
+      { "operation": "getBoardPost", "purpose": "to read a Board post only after the module is mentioned" },
+      { "operation": "listPeople", "purpose": "to let an Onboarding Coordinator choose an internal review route" },
+      { "operation": "listUnits", "purpose": "to populate real company departments in the new-hire handoff form" },
+      { "operation": "listReportingLines", "purpose": "to suggest the handoff owner's manager as an onboarding reviewer" },
+      { "operation": "getFreeBusy", "purpose": "to check calendar availability before scheduling onboarding check-ins" },
+      { "operation": "requestGuestKey", "purpose": "to invite a pre-Day-1 new hire to their own scoped onboarding portal" },
+      { "operation": "listGuestKeys", "purpose": "to audit active pre-Day-1 new-hire portal invitations" },
+      { "operation": "revokeGuestKey", "purpose": "to end a new hire's temporary guest portal access once complete or cancelled" },
+      { "operation": "setScopeHelpers", "purpose": "to name the onboarding coordinator and IT helpers shown on the guest portal" },
+      { "operation": "listScopeHelpers", "purpose": "to display assigned internal helpers for a guest portal scope" },
+      { "operation": "notifyGuest", "purpose": "to notify a pre-Day-1 new hire when their equipment kit is ready" },
+      { "operation": "listProjects", "purpose": "to link onboarding cases with active hiring-wave Steward projects" },
+      { "operation": "getProject", "purpose": "to read linked hiring-wave project prefixes and titles" },
+      { "operation": "listClientShares", "purpose": "to check whether a hiring program project is shared with external clients" },
+      { "operation": "askPerson", "purpose": "to send a Day-1 readiness verification ask for project-linked cases" },
+      { "operation": "getAsk", "purpose": "to read the reviewer's Day-1 readiness choice and notes" },
+      { "operation": "withdrawAsk", "purpose": "to cancel an open readiness ask if the reviewer changes" },
+      { "operation": "listUsage", "purpose": "to view anonymized onboarding adoption metrics across 7-day windows" },
+      { "operation": "listUsageSources", "purpose": "to check configured Steward usage sources for onboarding" },
+      { "operation": "createAudit", "purpose": "to record the equipment handoff without its content" }
+    ],
+    "events": [
+      { "kind": "instruction.given", "purpose": "to begin an onboarding assignment handed by HR" },
+      { "kind": "email.captured", "purpose": "to capture an onboarding email arriving under an approved standing assignment" },
+      { "kind": "module_roles.changed", "purpose": "to update the module role view" },
+      { "kind": "contact.changed", "purpose": "to remove an onboarding case when its contact is archived or merged" },
+      { "kind": "email.deleted", "purpose": "to remove an onboarding case that was created from a handed email" },
+      { "kind": "board.mention", "purpose": "to record a human Board mention without treating it as a work instruction" },
+      { "kind": "reporting_line.changed", "purpose": "to refresh manager suggestions without treating them as task authority" },
+      { "kind": "business.created", "purpose": "to initialize clean onboarding storage for a new business" },
+      { "kind": "module.read_only", "purpose": "to switch the onboarding UI into read-only mode during post-switch-off retention" },
+      { "kind": "role.changed", "purpose": "to keep business role checks aligned when directory access changes" },
+      { "kind": "guest.accepted", "purpose": "to record when a pre-Day-1 hire accepts their guest portal invite" },
+      { "kind": "guest.ended", "purpose": "to clear guest access state when a guest key expires or is revoked" },
+      { "kind": "project.changed", "purpose": "to keep project-linked onboarding labels aligned with Steward" },
+      { "kind": "client_share.changed", "purpose": "to refresh external client share indicators on hiring programs" },
+      { "kind": "outside.answered", "purpose": "to record async replies from external courier or HRIS relays" },
+      { "kind": "ask.answered", "purpose": "to record the reviewer's Day-1 readiness confirmation" },
+      { "kind": "ask.withdrawn", "purpose": "to clear a pending readiness ask when withdrawn" },
+      { "kind": "mailbox.disconnected", "purpose": "to alert HR when an onboarding intake mailbox disconnects" }
+    ],
+    "guests": "A new hire sees only their own onboarding milestones and IT hardware readiness status.",
+    "guest_notices": "Notifies a pre-Day-1 new hire when their onboarding hardware kit is ready.",
+    "jobs": [
+      { "key": "onboard_hire", "purpose": "creates one onboarding case from a contact, email, or In-Tray capture handed over by HR" },
+      { "key": "role_transfer", "purpose": "re-routes an employee's department, manager, and IT kit delta on internal transfer" },
+      { "key": "offboard_exit", "purpose": "revokes guest access, withdraws open asks, and reclaims IT hardware on exit" },
+      { "key": "onboarding_status", "purpose": "answers one authorized ask about an active onboarding case" }
+    ],
+    "stores": [
+      {
+        "what": "Onboarding case IDs, assignment IDs, contact pointers, equipment request IDs and status milestones",
+        "from_kinds": ["contact", "email", "capture"],
+        "retention_days": 30,
+        "on_grant_end": "delete"
+      }
+    ],
+    "outside_services": [
+      {
+        "name": "courier-hris-relay",
+        "operator": "Steward Sandbox Relay",
+        "sends": "New hire name, job title, and dispatch instruction from an active onboarding assignment",
+        "files": "None; confirmation echoed back through Steward",
+        "ai": false,
+        "keeps": "no",
+        "endpoint": "steward:echo",
+        "answers": "sync",
+        "chain": {
+          "models": [],
+          "tools": ["steward-echo"],
+          "stores": "No external data stored",
+          "trains": false,
+          "declared_by": "Mohamed Ibrahim",
+          "declared_at": "2026-11-26"
+        }
+      }
+    ],
+    "returns": [
+      { "kind": "report", "purpose": "reports completion of the equipment step to the person who handed over onboarding" },
+      { "kind": "message", "purpose": "prepares a welcome email draft for a person to approve" },
+      { "kind": "audit", "purpose": "records the equipment handoff in Steward's audit log" }
+    ],
+    "ai": {
+      "uses": true,
+      "purposes": ["Extract hardware kit, role, department, and start date from untrusted emails or In-Tray captures"],
+      "sends_content": true
+    },
+    "never_touches": ["personal_spaces", "hr_restricted", "health"],
+    "deletion_hours": 24,
+    "storage": {
+      "per_business": "row_key",
+      "encrypted_per_business": false,
+      "keeps_copies_of": []
+    }
+  }
+}
